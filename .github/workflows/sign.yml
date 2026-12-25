@@ -1,0 +1,39 @@
+name: sign
+
+# The app uses the list only when packs.yaml.sig, beside it, is its signature. After a merge that changes the list, this
+# writes the new signature to main. Until it has, the app goes on using the last list it read and checked.
+on:
+  push:
+    branches: [main]
+    paths: [packs.yaml, sign.py, .github/workflows/sign.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: sign
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+      - name: Sign the list
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: uv run --no-project --with cryptography==50.0.2 python sign.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Put the signature beside it
+        run: |
+          git add packs.yaml.sig
+          if git diff --cached --quiet; then echo "The signature is already there."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sign packs.yaml"
+          git push origin main

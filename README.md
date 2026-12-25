@@ -66,3 +66,9 @@ get it ("Ask the publisher for the package file, then: uv tool install --with <t
 - The check on every change reads the file exactly as the app does and fails on any entry the app would leave out,
   any id listed twice, or anything it can't read.
 - Keep entries current: a new version, a new price or a change to what a pack provides or requires is a change here.
+
+## The signature
+
+The app reads the list only with `packs.yaml.sig` beside it: an Ed25519 signature over the file's exact bytes, made with
+the key whose public half the app ships. The `sign` workflow writes it to `main` after each merge that changes the list,
+with the private key kept as this repository's Actions secret `CATALOG_SIGNING_KEY`. Nobody writes it by hand.
